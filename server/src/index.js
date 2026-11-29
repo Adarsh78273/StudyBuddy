@@ -12,10 +12,14 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((origin) => origin.trim());
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+app.use(cors({ origin: (origin, callback) => {
+  if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+  callback(new Error('This browser origin is not allowed by the StudyBuddy API.'));
+} }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', apiRateLimit);
 
